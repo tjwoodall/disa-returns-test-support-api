@@ -55,6 +55,9 @@ paths:
 
         This operation does not change the system clock. When the override expires, normal reporting-period validation 
         resumes.
+
+        Agents can call this endpoint for an ISA manager they are authorised to act for. If the agent is not authorised 
+        for the requested Z-Reference, a 403 `AGENT_CLIENT_RELATIONSHIP_NOT_FOUND` error is returned.
       operationId: setReportingWindowOverride
       tags:
         - Reporting window
@@ -64,10 +67,12 @@ paths:
       parameters:
         - name: zReference
           in: path
-          description: 'A unique identifier assigned by HMRC to each approved ISA manager. Format: ''Zxxxx''.'
+          description: 'A unique identifier assigned by HMRC to each approved ISA manager. Format: ''Zxxxx'' or ''Zxxxxxx''.'
           required: true
           schema:
-            pattern: ^[zZ][0-9]{4}$
+            minLength: 5
+            maxLength: 7
+            pattern: ^Z([0-9]{4}|[0-9]{6})$
             type: string
             example: Z1234
         - name: Accept
@@ -193,6 +198,20 @@ paths:
                       - UNAUTHORIZED
                   message:
                     type: string
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: &ref_6
+                  code:
+                    type: string
+                    enum:
+                      - AGENT_CLIENT_RELATIONSHIP_NOT_FOUND
+                  message:
+                    type: string
+                    example: We are unable to authenticate your access to Z1234
         '500':
           description: Internal Server Error
           content:
@@ -232,6 +251,9 @@ paths:
 
         Note: Each sample reconciliation report has an upper threshold of 2000 simulated errors per report per 
         Z-Reference. Attempts to exceed this limit will result in an error.  
+
+        Agents can call this endpoint for an ISA manager they are authorised to act for. If the agent is not authorised 
+        for the requested Z-Reference, a 403 `AGENT_CLIENT_RELATIONSHIP_NOT_FOUND` error is returned.
       operationId: generateTestReconciliationReport
       tags:
         - Test reconciliation
@@ -242,12 +264,14 @@ paths:
         - name: zReference
           in: path
           description: |
-            A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx'.
+            A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx' or 'Zxxxxxx'.
           required: true
           style: simple
           explode: false
           schema:
-            pattern: ^[z|Z][0-9]{4}$
+            minLength: 5
+            maxLength: 7
+            pattern: ^Z([0-9]{4}|[0-9]{6})$
             type: string
             example: Z1234
         - name: Accept
@@ -316,6 +340,13 @@ paths:
                   message:
                     type: string
                     example: Unauthorized
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: *ref_6
         '500':
           description: Internal Server Error
           content:
