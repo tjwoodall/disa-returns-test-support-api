@@ -37,18 +37,23 @@ paths:
       description: "Configure a reporting window for the authenticated Z-Reference.\
         \ The override lasts for one hour and replaces \nany existing override for\
         \ that Z-Reference.\n\nThis operation does not change the system clock. When\
-        \ the override expires, normal reporting-period validation \nresumes.\n"
+        \ the override expires, normal reporting-period validation \nresumes.\n\n\
+        Agents can call this endpoint for an ISA manager they are authorised to act\
+        \ for. If the agent is not authorised \nfor the requested Z-Reference, a 403\
+        \ `AGENT_CLIENT_RELATIONSHIP_NOT_FOUND` error is returned.\n"
       operationId: setReportingWindowOverride
       parameters:
       - name: zReference
         in: path
         description: "A unique identifier assigned by HMRC to each approved ISA manager.\
-          \ Format: 'Zxxxx'."
+          \ Format: 'Zxxxx' or 'Zxxxxxx'."
         required: true
         style: simple
         explode: false
         schema:
-          pattern: "^[zZ][0-9]{4}$"
+          maxLength: 7
+          minLength: 5
+          pattern: "^Z([0-9]{4}|[0-9]{6})$"
           type: string
           example: Z1234
       - name: Accept
@@ -184,6 +189,20 @@ paths:
                     - UNAUTHORIZED
                   message:
                     type: string
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - AGENT_CLIENT_RELATIONSHIP_NOT_FOUND
+                  message:
+                    type: string
+                    example: We are unable to authenticate your access to Z1234
         "500":
           description: Internal Server Error
           content:
@@ -221,18 +240,23 @@ paths:
         \ the notification flow and retrieval of the reconciliation report before\
         \ integrating with \nthe live service.\n\nNote: Each sample reconciliation\
         \ report has an upper threshold of 2000 simulated errors per report per \n\
-        Z-Reference. Attempts to exceed this limit will result in an error.  \n"
+        Z-Reference. Attempts to exceed this limit will result in an error.  \n\n\
+        Agents can call this endpoint for an ISA manager they are authorised to act\
+        \ for. If the agent is not authorised \nfor the requested Z-Reference, a 403\
+        \ `AGENT_CLIENT_RELATIONSHIP_NOT_FOUND` error is returned.\n"
       operationId: generateTestReconciliationReport
       parameters:
       - name: zReference
         in: path
         description: |
-          A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx'.
+          A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx' or 'Zxxxxxx'.
         required: true
         style: simple
         explode: false
         schema:
-          pattern: "^[z|Z][0-9]{4}$"
+          maxLength: 7
+          minLength: 5
+          pattern: "^Z([0-9]{4}|[0-9]{6})$"
           type: string
           example: Z1234
       - name: Accept
@@ -374,6 +398,20 @@ paths:
                   message:
                     type: string
                     example: Unauthorized
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - AGENT_CLIENT_RELATIONSHIP_NOT_FOUND
+                  message:
+                    type: string
+                    example: We are unable to authenticate your access to Z1234
         "500":
           description: Internal Server Error
           content:
@@ -420,6 +458,16 @@ components:
           - UNAUTHORIZED
         message:
           type: string
+    agentClientRelationshipNotFound:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - AGENT_CLIENT_RELATIONSHIP_NOT_FOUND
+        message:
+          type: string
+          example: We are unable to authenticate your access to Z1234
     internalServerError:
       type: object
       properties:
